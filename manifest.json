@@ -2,10 +2,11 @@
   "name": "MOPS Radar 台股重訊情報站",
   "short_name": "MOPS Radar",
   "description": "上市、上櫃、興櫃重大訊息與法說會簡報自動追蹤儀表板",
-  "start_url": "./mops_radar.html",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#090D16",
-  "theme_color": "#0F172A",
+  "background_color": "#070B14",
+  "theme_color": "#0B1120",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mops-radar-v1';
-const ASSETS = ['./mops_radar.html', './manifest.json'];
+const CACHE_NAME = 'mops-radar-v2';
+const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
