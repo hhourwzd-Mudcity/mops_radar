@@ -166,6 +166,18 @@
             <i data-lucide="presentation" class="w-3 h-3"></i>
             <span>法說會專區</span>
           </button>
+          <button type="button" id="btnFilterCB" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-violet-300 border border-violet-500/30 hover:bg-violet-500/15 inline-flex items-center gap-1">
+            <i data-lucide="repeat" class="w-3 h-3"></i>
+            <span>可轉債 CB</span>
+          </button>
+          <button type="button" id="btnFilterCorpAct" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15 inline-flex items-center gap-1">
+            <i data-lucide="coins" class="w-3 h-3"></i>
+            <span>現增／除權息</span>
+          </button>
+          <button type="button" id="btnFilterPunish" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-orange-300 border border-orange-500/30 hover:bg-orange-500/15 inline-flex items-center gap-1">
+            <i data-lucide="shield-alert" class="w-3 h-3"></i>
+            <span>處置／注意股</span>
+          </button>
           <button type="button" id="btnFilterStarred" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-amber-300 border border-slate-700 hover:bg-slate-800 inline-flex items-center gap-1">
             <i data-lucide="star" class="w-3 h-3"></i>
             <span>星號收藏</span>
@@ -269,8 +281,8 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div class="text-emerald-400 font-semibold mb-1">1. 三市場與自動名錄校正</div>
-              <p class="text-slate-400 leading-relaxed">以 <code class="text-slate-300">t187ap03_L</code> / <code class="text-slate-300">mopsfin_t187ap03_O</code> 每日同步上市櫃名錄並自動辨識市場與轉板；重訊與法說簡報分流抓取 TWSE、TPEx 與 MOPS。</p>
+              <div class="text-emerald-400 font-semibold mb-1">1. 重訊、CB 與市場公告全整合</div>
+              <p class="text-slate-400 leading-relaxed">串接 TWSE/TPEx 重訊、處置/注意、除權息預告 (<code class="text-slate-300">TWT48U_ALL</code>) 及 MOPS 債券專區 (<code class="text-slate-300">t59sb08</code>) 與法說簡報 (<code class="text-slate-300">t100sb07_1</code>)，並每日自動校正轉板。</p>
             </div>
             <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
               <div class="text-amber-400 font-semibold mb-1">2. AI 摘要與簡報追蹤</div>
@@ -487,6 +499,52 @@
           isStarred: false
         },
         {
+          id: 'demo_6274_cb',
+          ticker: '6274',
+          companyName: '台燿',
+          market: '上櫃',
+          publishDate: '2026-12-29',
+          publishTime: '16:45:00',
+          subject: '【債券／CB 範例】公告本公司國內轉換公司債調整轉換價格及停止轉換過戶期間',
+          content: '本則為可轉債(CB)市場公告展示範例：因辦理現金增資／除息作業，依發行及轉換辦法規定調整轉換價格，並公告債券停止轉換過戶起迄期間。實際連線後端後將自動抓取 MOPS 債券訊息市場公告專區(t59sb08)與重訊。',
+          importance: 'P1',
+          category: '可轉債CB',
+          aiSummary: '【CB 展示範例】依辦法調整轉換價格並公告停止轉換期間，涉及可轉債套利與籌碼稀釋評估，列為 P1 追蹤。',
+          impactTags: ['可轉債CB', '轉換價調整', '停止過戶'],
+          isConf: false,
+          confDate: '',
+          confTime: '',
+          confLocation: '',
+          confSlideUrl: '',
+          confSlideStatus: '',
+          sourceUrl: 'https://mopsov.twse.com.tw/mops/web/t59sb08',
+          isRead: false,
+          isStarred: false
+        },
+        {
+          id: 'demo_3017_punish',
+          ticker: '3017',
+          companyName: '奇鋐',
+          market: '上市',
+          publishDate: '2026-12-29',
+          publishTime: '18:00:00',
+          subject: '【注意股範例】奇鋐（3017）列入集中市場注意交易資訊',
+          content: '本則為處置／注意交易資訊展示範例：最近六個營業日累積收盤價漲幅達標準，列入注意交易資訊。實際連線後端後將自動串接證交所與櫃買中心處置／注意 OpenAPI。',
+          importance: 'P2',
+          category: '處置注意',
+          aiSummary: '【處置注意範例】因短線漲幅達標列入注意交易資訊，若連續達標將進入分盤處置，建議密切留意流動性變化。',
+          impactTags: ['注意股', '處置風險'],
+          isConf: false,
+          confDate: '',
+          confTime: '',
+          confLocation: '',
+          confSlideUrl: '',
+          confSlideStatus: '',
+          sourceUrl: 'https://www.twse.com.tw/zh/announcement/notice.html',
+          isRead: false,
+          isStarred: false
+        },
+        {
           id: 'demo_5274_routine',
           ticker: '5274',
           companyName: '信驊',
@@ -517,6 +575,9 @@
         filterImportance: 'ALL', // 'ALL' | 'P1' | 'P2' | 'P3'
         filterMarket: 'ALL', // 'ALL' | '上市' | '上櫃' | '興櫃'
         onlyConf: false,
+        onlyCB: false,
+        onlyCorpAct: false,
+        onlyPunish: false,
         onlyStarred: false,
         hideRoutine: false,
         searchQuery: '',
@@ -613,6 +674,11 @@
           if (state.filterImportance !== 'ALL' && a.importance !== state.filterImportance) return false;
           if (state.filterMarket !== 'ALL' && a.market !== state.filterMarket) return false;
           if (state.onlyConf && !a.isConf) return false;
+          const catStr = String(a.category || '');
+          const textBlob = `${a.subject || ''} ${a.aiSummary || ''} ${catStr} ${(a.impactTags || []).join(' ')}`;
+          if (state.onlyCB && catStr !== '可轉債CB' && !/可轉債|轉換公司債|轉換價|債券贖回|停止轉換|債券/.test(textBlob)) return false;
+          if (state.onlyCorpAct && catStr !== '現金增資' && catStr !== '除權息' && !/現金增資|現增|除權|除息|股利/.test(textBlob)) return false;
+          if (state.onlyPunish && catStr !== '處置注意' && !/處置|注意股|注意交易/.test(textBlob)) return false;
           if (state.onlyStarred && !a.isStarred) return false;
           if (q) {
             const blob = `${a.ticker} ${a.companyName} ${a.subject} ${a.aiSummary} ${a.content} ${(a.impactTags || []).join(' ')} ${a.confLocation || ''}`.toLowerCase();
@@ -744,6 +810,9 @@
                   <span class="font-mono text-sm font-bold text-white tabular-nums">${escapeHtml(a.ticker)}</span>
                   <span class="text-sm font-semibold text-slate-200">${escapeHtml(a.companyName)}</span>
                   ${marketBadgeHtml(a.market)}
+                  ${a.category === '可轉債CB' ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40 text-[10px] font-semibold">可轉債 CB</span>' : ''}
+                  ${a.category === '處置注意' ? '<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[10px] font-semibold">處置／注意</span>' : ''}
+                  ${(a.category === '現金增資' || a.category === '除權息') ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[10px] font-semibold">${escapeHtml(a.category)}</span>` : ''}
                   ${!a.isRead ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">NEW</span>' : ''}
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
@@ -923,6 +992,21 @@
         confBtn.classList.toggle('ring-2', state.onlyConf);
         confBtn.classList.toggle('ring-indigo-400/60', state.onlyConf);
 
+        const cbBtn = document.getElementById('btnFilterCB');
+        cbBtn.classList.toggle('bg-violet-500/30', state.onlyCB);
+        cbBtn.classList.toggle('ring-2', state.onlyCB);
+        cbBtn.classList.toggle('ring-violet-400/60', state.onlyCB);
+
+        const corpBtn = document.getElementById('btnFilterCorpAct');
+        corpBtn.classList.toggle('bg-emerald-500/30', state.onlyCorpAct);
+        corpBtn.classList.toggle('ring-2', state.onlyCorpAct);
+        corpBtn.classList.toggle('ring-emerald-400/60', state.onlyCorpAct);
+
+        const punBtn = document.getElementById('btnFilterPunish');
+        punBtn.classList.toggle('bg-orange-500/30', state.onlyPunish);
+        punBtn.classList.toggle('ring-2', state.onlyPunish);
+        punBtn.classList.toggle('ring-orange-400/60', state.onlyPunish);
+
         const starBtn = document.getElementById('btnFilterStarred');
         starBtn.classList.toggle('bg-amber-500/25', state.onlyStarred);
         starBtn.classList.toggle('ring-2', state.onlyStarred);
@@ -1060,9 +1144,25 @@
 
         document.getElementById('btnFilterConf').addEventListener('click', () => {
           state.onlyConf = !state.onlyConf;
-          if (state.onlyConf && state.viewMode === 'companies') {
-            state.viewMode = 'timeline';
-          }
+          if (state.onlyConf && state.viewMode === 'companies') state.viewMode = 'timeline';
+          render();
+        });
+
+        document.getElementById('btnFilterCB').addEventListener('click', () => {
+          state.onlyCB = !state.onlyCB;
+          if (state.onlyCB && state.viewMode === 'companies') state.viewMode = 'timeline';
+          render();
+        });
+
+        document.getElementById('btnFilterCorpAct').addEventListener('click', () => {
+          state.onlyCorpAct = !state.onlyCorpAct;
+          if (state.onlyCorpAct && state.viewMode === 'companies') state.viewMode = 'timeline';
+          render();
+        });
+
+        document.getElementById('btnFilterPunish').addEventListener('click', () => {
+          state.onlyPunish = !state.onlyPunish;
+          if (state.onlyPunish && state.viewMode === 'companies') state.viewMode = 'timeline';
           render();
         });
 
