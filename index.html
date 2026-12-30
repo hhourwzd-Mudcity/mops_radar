@@ -599,7 +599,7 @@
           if (!raw) return;
           const saved = JSON.parse(raw);
           if (Array.isArray(saved.watchlist)) state.watchlist = saved.watchlist;
-          if (Array.isArray(saved.announcements)) state.announcements = saved.announcements;
+          if (Array.isArray(saved.announcements)) state.announcements = saved.announcements.map(normalizeAnnouncement);
           if (saved.config) state.config = { ...state.config, ...saved.config };
           if (typeof saved.hideRoutine === 'boolean') state.hideRoutine = saved.hideRoutine;
         } catch (err) {
@@ -643,6 +643,43 @@
           .replace(/"/g, '&quot;');
       }
 
+      function toTagArray(val) {
+        if (Array.isArray(val)) return val.map(v => String(v || '').trim()).filter(Boolean);
+        return String(val || '').split(',').map(v => v.trim()).filter(Boolean);
+      }
+
+      function toBool(val) {
+        return val === true || String(val).toUpperCase() === 'TRUE';
+      }
+
+      function normalizeAnnouncement(a) {
+        const pubDateRaw = String(a.publishDate || '');
+        const pubDate = pubDateRaw.includes('T') ? pubDateRaw.slice(0, 10) : pubDateRaw;
+        const pubTimeRaw = String(a.publishTime || '');
+        const pubTime = pubTimeRaw.includes('T') ? pubTimeRaw.slice(11, 19) : pubTimeRaw;
+        const confDateRaw = String(a.confDate || '');
+        const confDate = confDateRaw.includes('T') ? confDateRaw.slice(0, 10) : confDateRaw;
+        return {
+          ...a,
+          ticker: String(a.ticker || '').trim(),
+          companyName: String(a.companyName || '').trim(),
+          market: String(a.market || '上市').trim(),
+          publishDate: pubDate,
+          publishTime: pubTime,
+          confDate: confDate,
+          impactTags: toTagArray(a.impactTags),
+          isConf: toBool(a.isConf),
+          isRead: toBool(a.isRead),
+          isStarred: toBool(a.isStarred)
+        };
+      }
+
+      function safeCreateIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
       function marketBadgeHtml(market) {
         const styles = {
           '上市': 'bg-sky-500/15 text-sky-300 border-sky-500/30',
@@ -674,14 +711,15 @@
           if (state.filterImportance !== 'ALL' && a.importance !== state.filterImportance) return false;
           if (state.filterMarket !== 'ALL' && a.market !== state.filterMarket) return false;
           if (state.onlyConf && !a.isConf) return false;
+          const tagsStr = toTagArray(a.impactTags).join(' ');
           const catStr = String(a.category || '');
-          const textBlob = `${a.subject || ''} ${a.aiSummary || ''} ${catStr} ${(a.impactTags || []).join(' ')}`;
+          const textBlob = `${a.subject || ''} ${a.aiSummary || ''} ${catStr} ${tagsStr}`;
           if (state.onlyCB && catStr !== '可轉債CB' && !/可轉債|轉換公司債|轉換價|債券贖回|停止轉換|債券/.test(textBlob)) return false;
           if (state.onlyCorpAct && catStr !== '現金增資' && catStr !== '除權息' && !/現金增資|現增|除權|除息|股利/.test(textBlob)) return false;
           if (state.onlyPunish && catStr !== '處置注意' && !/處置|注意股|注意交易/.test(textBlob)) return false;
           if (state.onlyStarred && !a.isStarred) return false;
           if (q) {
-            const blob = `${a.ticker} ${a.companyName} ${a.subject} ${a.aiSummary} ${a.content} ${(a.impactTags || []).join(' ')} ${a.confLocation || ''}`.toLowerCase();
+            const blob = `${a.ticker} ${a.companyName} ${a.subject} ${a.aiSummary} ${a.content} ${tagsStr} ${a.confLocation || ''}`.toLowerCase();
             if (!blob.includes(q)) return false;
           }
           return true;
@@ -760,7 +798,7 @@
               <p class="text-xs text-slate-400">可放寬等級/市場篩選，或點擊右上角「追蹤名單」新增更多股票代號。</p>
             </div>
           `;
-          lucide.createIcons();
+          safeCreateIcons();
           return;
         }
 
@@ -861,7 +899,7 @@
           `;
         }).join('');
 
-        lucide.createIcons();
+        safeCreateIcons();
       }
 
       function renderCompanyListView() {
@@ -946,7 +984,7 @@
             }).join('')}
           </div>
         `;
-        lucide.createIcons();
+        safeCreateIcons();
       }
 
       function renderWatchlistModalItems() {
@@ -1051,10 +1089,15 @@
           }
 
           if (Array.isArray(data.watchlist)) state.watchlist = data.watchlist;
-          if (Array.isArray(data.announcements)) state.announcements = data.announcements;
+          if (Array.isArray(data.announcements)) state.announcements = data.announcements.map(normalizeAnnouncement);
           state.config.lastSyncAt = new Date().toLocaleTimeString('zh-TW', { hour12: false });
           saveState();
-          render();
+          try {
+            render();
+          } catch (renderErr) {
+            showToast('資料已同步，但畫面渲染發生錯誤：' + renderErr.message, 'error');
+            return;
+          }
           showToast('已完成雲端資料同步', 'success');
         } catch (err) {
           showToast('無法連線至 Apps Script 後端，目前維持本地快取資料顯示。', 'error');
@@ -1385,7 +1428,7 @@
       loadState();
       bindEvents();
       render();
-      lucide.createIcons();
+      safeCreateIcons();
 
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
         window.addEventListener('load', () => {
