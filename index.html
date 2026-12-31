@@ -130,8 +130,8 @@
     <!-- View Switcher & Filters Toolbar -->
     <section class="card-surface rounded-xl p-3.5 sm:p-4 space-y-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- Dual View Switcher -->
-        <div class="inline-flex p-1 rounded-lg bg-slate-900/90 border border-slate-800 self-start">
+        <!-- Triple View Switcher -->
+        <div class="inline-flex flex-wrap p-1 rounded-lg bg-slate-900/90 border border-slate-800 self-start">
           <button id="tabTimeline" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-sky-500/20 text-sky-300 border border-sky-500/30">
             <i data-lucide="clock" class="w-3.5 h-3.5"></i>
             <span>時間軸流</span>
@@ -140,23 +140,32 @@
             <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
             <span>公司清單視角</span>
           </button>
+          <button id="tabFundingRadar" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+            <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>籌資雷達</span>
+            <span id="tabFundingBadge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 tabular-nums hidden">0</span>
+          </button>
         </div>
 
         <!-- Search & Noise Filter -->
         <div class="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
           <div class="relative flex-1 sm:flex-initial sm:w-64">
             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="searchInput" type="text" placeholder="搜尋代號、公司、主旨或 AI 摘要..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="searchInput" type="text" placeholder="搜尋代號、公司、產業或關鍵字..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
           </div>
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-300 cursor-pointer select-none hover:border-slate-600">
+          <label id="wrapHideRoutine" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-300 cursor-pointer select-none hover:border-slate-600">
             <input id="toggleHideRoutine" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
             <span>隱藏 P3 例行公告</span>
           </label>
+          <button id="btnExportFundingCsv" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>匯出 CSV</span>
+          </button>
         </div>
       </div>
 
-      <!-- Filter Pills Row -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+      <!-- MOPS Filter Pills Row -->
+      <div id="mopsFilterRow" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
         <div class="flex flex-wrap items-center gap-1.5" id="importanceFilters">
           <button type="button" data-imp="ALL" class="filter-imp-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-700 text-white">全部等級</button>
           <button type="button" data-imp="P1" class="filter-imp-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-rose-300 border border-rose-500/30 hover:bg-rose-500/15">P1 重大事件</button>
@@ -189,6 +198,39 @@
           <button type="button" data-market="上市" class="filter-mkt-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800">上市</button>
           <button type="button" data-market="上櫃" class="filter-mkt-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800">上櫃</button>
           <button type="button" data-market="興櫃" class="filter-mkt-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800">興櫃</button>
+        </div>
+      </div>
+
+      <!-- Funding Radar Filter Pills Row -->
+      <div id="fundingFilterRow" class="hidden flex-col gap-2.5 pt-2 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="fundingLightFilters">
+            <span class="text-[11px] text-slate-400 mr-1">適法性燈號：</span>
+            <button type="button" data-light="GY" class="funding-light-btn px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-500/40">🟢＋🟡 預設（隱藏紅燈）</button>
+            <button type="button" data-light="GREEN" class="funding-light-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-emerald-300 border border-emerald-500/30">🟢 僅綠燈</button>
+            <button type="button" data-light="YELLOW" class="funding-light-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-amber-300 border border-amber-500/30">🟡 僅黃燈待覆核</button>
+            <button type="button" data-light="RED" class="funding-light-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-rose-300 border border-rose-500/30">🔴 展開紅燈</button>
+            <button type="button" data-light="ALL" class="funding-light-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700">全部（含紅燈）</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="fundingToolFilters">
+            <span class="text-[11px] text-slate-400 mr-1">建議工具：</span>
+            <button type="button" data-tool="ALL" class="funding-tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-700 text-white">全部</button>
+            <button type="button" data-tool="CB" class="funding-tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-violet-300 border border-violet-500/30">可轉債 CB</button>
+            <button type="button" data-tool="SPO" class="funding-tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-emerald-300 border border-emerald-500/30">現金增資 SPO</button>
+            <button type="button" data-tool="DUAL" class="funding-tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-sky-300 border border-sky-500/30">CB＋現增雙軌</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="fundingGapFilters">
+          <span class="text-[11px] text-slate-400 mr-1">缺口類型／訊號：</span>
+          <button type="button" data-gap="ALL" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-700 text-white">全部類型</button>
+          <button type="button" data-gap="DUAL_HIT" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-rose-300 border border-rose-500/40">⚡ 雙重命中</button>
+          <button type="button" data-gap="EXT_SIGNAL" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-orange-300 border border-orange-500/40">🔥 有重訊／新聞</button>
+          <button type="button" data-gap="CONF_PDF" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-indigo-300 border border-indigo-500/40">📊 法說簡報 CapEx</button>
+          <button type="button" data-gap="擴產型CapEx" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700">擴產型 CapEx</button>
+          <button type="button" data-gap="舊CB將到期" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700">舊 CB 將到期</button>
+          <button type="button" data-gap="現金流動吃緊" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700">現金流動吃緊</button>
+          <button type="button" data-gap="成長週轉型" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700">成長週轉型</button>
+          <button type="button" data-gap="SPECIAL" class="funding-gap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-amber-300 border border-amber-500/30">營建／KY／投控</button>
         </div>
       </div>
 
@@ -569,8 +611,104 @@
         }
       ];
 
+      // 籌資雷達範例展示資料（僅結構示範用；實際連線私人 Google Sheets 後即自動載入真實掃描名單）
+      const DEMO_FUNDING_RADAR = {
+        meta: {
+          generated_at: '尚未連線雲端引擎（範例結構展示）',
+          latest_quarter: '範例季別',
+          prev_quarter: '上一季',
+          yoy_quarter: '去年同期',
+          total_scanned_companies: 0,
+          deep_analyzed_companies: 0,
+          published_count: 2,
+          light_counts: { GREEN: 1, YELLOW: 1, RED: 0 },
+          data_sources: '範例展示模式（連線私人 Google Sheets 後顯示 TWSE/TPEx、MOPS、櫃買中心真實掃描資料）'
+        },
+        items: [
+          {
+            rank: 1,
+            ticker: '0000',
+            name: '範例電子（展示用）',
+            market: '上市',
+            industry: '電子零組件業',
+            special_tags: [],
+            funding_gap_score: 78.5,
+            gap_types: ['擴產型CapEx', '成長週轉型'],
+            evidence: [
+              '累計資本支出 14.2 億，佔營收比達 18.6%（範例數字）',
+              '營收年增 +24.5%，同時應收＋存貨年增 +31.2%（週轉資金需求升溫）',
+              '現金較上年底減少 19.4%'
+            ],
+            metrics: {
+              quarter: '範例季別',
+              cash_yi: 8.5, cash_vs_prev_pct: -19.4, cash_yoy_pct: -22.1,
+              ac_current_yi: 1.2, debt_ratio_pct: 46.8, debt_ratio_qoq_pp: 3.1, debt_ratio_yoy_pp: 6.4,
+              current_ratio_pct: 138.0, quick_ratio_pct: 92.5,
+              ppe_yoy_pct: 28.4, capex_yi: 14.2, capex_yoy_pct: 64.0, capex_to_rev_pct: 18.6,
+              ocf_yi: 3.1, fcf_yi: -11.1, short_debt_yi: 9.8, short_debt_yoy_pct: 32.0,
+              revenue_yi: 76.3, revenue_yoy_pct: 24.5, ar_inv_yoy_pct: 31.2,
+              equity_parent_yi: 52.0, paid_in_capital_yi: 18.5
+            },
+            compliance: {
+              overall_light: 'GREEN',
+              has_only_improvable_red: false,
+              remaining_cb_cap_yi: 104.0,
+              checks: [
+                { rule_id: 'RULE_28_4', title: '證交法 §28-4 發債上限 200%', light: 'GREEN', improvable: false, summary: '發債空間充裕，預估可發 CB 上限約 104.0 億元', details: '法定上限（母公司權益 200%）：104.0 億｜目前無流通公司債', source_url: 'https://www.tpex.org.tw/zh-tw/bond/info/cb/list.html' },
+                { rule_id: 'RULE_8_1_6', title: '募發準則 §8-1-6 大量資金貸與', light: 'GREEN', improvable: false, summary: '短期融通實際動支為 0，符合規範', details: '最新月報短期融通實際動支：0 萬｜門檻：3,000 萬', source_url: 'https://mopsov.twse.com.tw/mops/web/t65sb04' },
+                { rule_id: 'RULE_8_1_8', title: '募發準則 §8-1-8 閒置／流動金融資產', light: 'GREEN', improvable: false, summary: '流動金融資產＋投資性不動產佔合併權益 5.4%（低於 30%）', details: 'FVTPL 1.6億 + AC流動 1.2億 = 合計 2.8億（佔合併權益 5.4%）', source_url: 'https://mopsov.twse.com.tw/mops/web/t164sb03' }
+              ]
+            },
+            recommended_tool: '可轉債（CB）',
+            recommend_reasons: [
+              '證交法 §28-4 剩餘可發債空間充足，且負債比 46.8% 在健康範圍，發 CB 可降低立即股本稀釋',
+              '財報呈現明顯資本支出／擴廠跡象，適合以購置廠房設備作為 CB 募資用途'
+            ]
+          },
+          {
+            rank: 2,
+            ticker: '0001',
+            name: '範例建設（展示用）',
+            market: '上櫃',
+            industry: '建材營造',
+            special_tags: ['營建業'],
+            funding_gap_score: 64.0,
+            gap_types: ['舉債再融資', '現金流動吃緊'],
+            evidence: [
+              '負債比率達 66.2%（年增 +5.8 個百分點）',
+              '短期借款及一年內到期長債年增 +28.5%'
+            ],
+            metrics: {
+              quarter: '範例季別',
+              cash_yi: 4.1, cash_vs_prev_pct: -12.0, cash_yoy_pct: -18.5,
+              ac_current_yi: 6.5, debt_ratio_pct: 66.2, debt_ratio_qoq_pp: 1.9, debt_ratio_yoy_pp: 5.8,
+              current_ratio_pct: 118.4, quick_ratio_pct: 41.0,
+              ppe_yoy_pct: 4.2, capex_yi: 0.8, capex_yoy_pct: 12.0, capex_to_rev_pct: 3.5,
+              ocf_yi: -4.2, fcf_yi: -5.0, short_debt_yi: 21.0, short_debt_yoy_pct: 28.5,
+              revenue_yi: 22.8, revenue_yoy_pct: 11.2, ar_inv_yoy_pct: 24.0,
+              equity_parent_yi: 18.0, paid_in_capital_yi: 12.0
+            },
+            compliance: {
+              overall_light: 'YELLOW',
+              has_only_improvable_red: false,
+              remaining_cb_cap_yi: 31.0,
+              checks: [
+                { rule_id: 'RULE_28_4', title: '證交法 §28-4 發債上限 200%', light: 'GREEN', improvable: false, summary: '預估可發 CB 上限約 31.0 億元', details: '法定上限 36.0 億｜已用 5.0 億', source_url: 'https://www.tpex.org.tw/zh-tw/bond/info/cb/list.html' },
+                { rule_id: 'RULE_8_1_6', title: '募發準則 §8-1-6 大量資金貸與', light: 'YELLOW', improvable: false, summary: '季底曾超標，但最新月報已收回至門檻以下，送件須附承銷商改善評估意見', details: '最新月短期融通動支：1,200 萬｜門檻：2,280 萬（營收 1%）', source_url: 'https://mopsov.twse.com.tw/mops/web/t65sb04' },
+                { rule_id: 'RULE_8_1_8', title: '募發準則 §8-1-8 閒置／流動金融資產', light: 'YELLOW', improvable: false, summary: '合計佔權益 36.1%，進入 30%~40% 警戒區，請查財報附註確認 AC 流動是否為定存或質押受限資產', details: 'AC流動 6.5億（佔合併權益 36.1%）', source_url: 'https://mopsov.twse.com.tw/mops/web/t164sb03' }
+              ]
+            },
+            recommended_tool: '現金增資（SPO）',
+            recommend_reasons: [
+              '負債比達 66.2%（≥ 60%），優先建議辦理現金增資改善財務結構',
+              '營建業提醒：存貨與負債比受預售入帳週期影響大，提案須另檢視建案完工交屋排程'
+            ]
+          }
+        ]
+      };
+
       let state = {
-        viewMode: 'timeline', // 'timeline' | 'companies'
+        viewMode: 'timeline', // 'timeline' | 'companies' | 'funding'
         selectedCompany: null, // ticker string when drilling down from company view
         filterImportance: 'ALL', // 'ALL' | 'P1' | 'P2' | 'P3'
         filterMarket: 'ALL', // 'ALL' | '上市' | '上櫃' | '興櫃'
@@ -582,6 +720,11 @@
         hideRoutine: false,
         searchQuery: '',
         expandedIds: {},
+        fundingFilterLight: 'GY', // 'GY' | 'ALL' | 'GREEN' | 'YELLOW' | 'RED'
+        fundingFilterTool: 'ALL', // 'ALL' | 'CB' | 'SPO' | 'DUAL'
+        fundingFilterGap: 'ALL',  // 'ALL' | gapType | 'SPECIAL'
+        fundingExpandedTickers: {},
+        fundingRadar: DEMO_FUNDING_RADAR,
         watchlist: [...DEMO_WATCHLIST],
         announcements: [...DEMO_ANNOUNCEMENTS],
         config: {
@@ -600,6 +743,7 @@
           const saved = JSON.parse(raw);
           if (Array.isArray(saved.watchlist)) state.watchlist = saved.watchlist;
           if (Array.isArray(saved.announcements)) state.announcements = saved.announcements.map(normalizeAnnouncement);
+          if (saved.fundingRadar && Array.isArray(saved.fundingRadar.items)) state.fundingRadar = saved.fundingRadar;
           if (saved.config) state.config = { ...state.config, ...saved.config };
           if (typeof saved.hideRoutine === 'boolean') state.hideRoutine = saved.hideRoutine;
         } catch (err) {
@@ -612,6 +756,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             watchlist: state.watchlist,
             announcements: state.announcements,
+            fundingRadar: state.fundingRadar,
             config: state.config,
             hideRoutine: state.hideRoutine
           }));
@@ -778,14 +923,35 @@
         // Update tab styles
         const tabT = document.getElementById('tabTimeline');
         const tabC = document.getElementById('tabCompanies');
+        const tabF = document.getElementById('tabFundingRadar');
         const activeTabCls = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const activeFundingTabCls = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
         const idleTabCls = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
         tabT.className = state.viewMode === 'timeline' ? activeTabCls : idleTabCls;
         tabC.className = state.viewMode === 'companies' ? activeTabCls : idleTabCls;
+        tabF.className = state.viewMode === 'funding' ? activeFundingTabCls : idleTabCls;
+
+        const radarItems = (state.fundingRadar && Array.isArray(state.fundingRadar.items)) ? state.fundingRadar.items : [];
+        const badgeF = document.getElementById('tabFundingBadge');
+        if (radarItems.length > 0) {
+          badgeF.textContent = radarItems.length;
+          badgeF.classList.remove('hidden');
+        } else {
+          badgeF.classList.add('hidden');
+        }
+
+        // Toggle toolbars between MOPS views and Funding Radar view
+        const isFunding = state.viewMode === 'funding';
+        document.getElementById('mopsFilterRow').classList.toggle('hidden', isFunding);
+        document.getElementById('wrapHideRoutine').classList.toggle('hidden', isFunding);
+        const fundRow = document.getElementById('fundingFilterRow');
+        fundRow.classList.toggle('hidden', !isFunding);
+        fundRow.classList.toggle('flex', isFunding);
+        document.getElementById('btnExportFundingCsv').classList.toggle('hidden', !isFunding);
 
         // Selected company banner
         const banner = document.getElementById('selectedCompanyBanner');
-        if (state.selectedCompany) {
+        if (state.selectedCompany && !isFunding) {
           const comp = state.watchlist.find(w => String(w.ticker) === String(state.selectedCompany));
           document.getElementById('selectedCompanyLabel').textContent = comp ? `${comp.ticker} ${comp.name} (${comp.market})` : state.selectedCompany;
           banner.classList.remove('hidden');
@@ -1061,12 +1227,402 @@
         starBtn.classList.toggle('bg-amber-500/25', state.onlyStarred);
         starBtn.classList.toggle('ring-2', state.onlyStarred);
         starBtn.classList.toggle('ring-amber-400/60', state.onlyStarred);
+
+        document.querySelectorAll('.funding-light-btn').forEach(btn => {
+          const active = btn.dataset.light === state.fundingFilterLight;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-emerald-400/70', active);
+        });
+        document.querySelectorAll('.funding-tool-btn').forEach(btn => {
+          const active = btn.dataset.tool === state.fundingFilterTool;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-sky-400/70', active);
+        });
+        document.querySelectorAll('.funding-gap-btn').forEach(btn => {
+          const active = btn.dataset.gap === state.fundingFilterGap;
+          btn.classList.toggle('bg-slate-700', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-sky-400/60', active);
+        });
+      }
+
+      function lightBadgeHtml(light, improvable) {
+        if (light === 'GREEN') {
+          return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>🟢 適法性綠燈</span>';
+        }
+        if (light === 'YELLOW') {
+          return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>🟡 黃燈待覆核</span>';
+        }
+        const extra = improvable ? '（可改善）' : '';
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/40"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>🔴 紅燈${extra}</span>`;
+      }
+
+      function toolBadgeHtml(tool) {
+        const t = String(tool || '');
+        if (t.includes('雙軌')) {
+          return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">${escapeHtml(t)}</span>`;
+        }
+        if (t.includes('CB')) {
+          return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/40">${escapeHtml(t)}</span>`;
+        }
+        if (t.includes('增資') || t.includes('SPO')) {
+          return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(t)}</span>`;
+        }
+        return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">${escapeHtml(t || '待評估')}</span>`;
+      }
+
+      function fmtNum(val, suffix, showPlus) {
+        if (val === null || val === undefined || val === '') return '—';
+        const n = Number(val);
+        if (Number.isNaN(n)) return '—';
+        const sign = (showPlus && n > 0) ? '+' : '';
+        return `${sign}${n}${suffix || ''}`;
+      }
+
+      function getFilteredFundingItems() {
+        const items = (state.fundingRadar && Array.isArray(state.fundingRadar.items)) ? state.fundingRadar.items : [];
+        const q = state.searchQuery.trim().toLowerCase();
+        return items.filter(item => {
+          const light = (item.compliance && item.compliance.overall_light) || 'YELLOW';
+          if (state.fundingFilterLight === 'GY' && light === 'RED') return false;
+          if (state.fundingFilterLight === 'GREEN' && light !== 'GREEN') return false;
+          if (state.fundingFilterLight === 'YELLOW' && light !== 'YELLOW') return false;
+          if (state.fundingFilterLight === 'RED' && light !== 'RED') return false;
+
+          const tool = String(item.recommended_tool || '');
+          if (state.fundingFilterTool === 'CB' && (!tool.includes('CB') || tool.includes('雙軌'))) return false;
+          if (state.fundingFilterTool === 'SPO' && (!tool.includes('增資') || tool.includes('雙軌'))) return false;
+          if (state.fundingFilterTool === 'DUAL' && !tool.includes('雙軌')) return false;
+
+          const gapTypes = Array.isArray(item.gap_types) ? item.gap_types : [];
+          const specialTags = Array.isArray(item.special_tags) ? item.special_tags : [];
+          const confSlide = (item.external_signals && item.external_signals.conf_slide) || null;
+          if (state.fundingFilterGap === 'DUAL_HIT' && !item.is_dual_hit) return false;
+          if (state.fundingFilterGap === 'EXT_SIGNAL' && !(Number(item.external_signal_score || 0) > 0)) return false;
+          if (state.fundingFilterGap === 'CONF_PDF' && !(confSlide && Array.isArray(confSlide.excerpts) && confSlide.excerpts.length > 0)) return false;
+          if (state.fundingFilterGap === 'SPECIAL' && specialTags.length === 0) return false;
+          if (
+            state.fundingFilterGap !== 'ALL' &&
+            state.fundingFilterGap !== 'SPECIAL' &&
+            state.fundingFilterGap !== 'DUAL_HIT' &&
+            state.fundingFilterGap !== 'EXT_SIGNAL' &&
+            state.fundingFilterGap !== 'CONF_PDF' &&
+            !gapTypes.includes(state.fundingFilterGap)
+          ) return false;
+
+          if (q) {
+            const ext = item.external_signals || {};
+            const blob = `${item.ticker} ${item.name} ${item.industry} ${tool} ${gapTypes.join(' ')} ${specialTags.join(' ')} ${(item.evidence || []).join(' ')} ${ext.capex_summary || ''} ${ext.pitch_angle || ''}`.toLowerCase();
+            if (!blob.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderFundingRadarView() {
+        const container = document.getElementById('mainContentArea');
+        const meta = (state.fundingRadar && state.fundingRadar.meta) || {};
+        const allItems = (state.fundingRadar && Array.isArray(state.fundingRadar.items)) ? state.fundingRadar.items : [];
+        const list = getFilteredFundingItems();
+        const watchedSet = new Set(state.watchlist.map(w => String(w.ticker)));
+        const lc = meta.light_counts || { GREEN: 0, YELLOW: 0, RED: 0 };
+
+        const metaBanner = `
+          <div class="card-surface rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-white">籌資案源雷達（全上市櫃財報資金缺口 × 適法性三段紅綠燈）</span>
+                ${meta.latest_quarter ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[11px] font-semibold">財報基準：${escapeHtml(meta.latest_quarter)}</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-400">
+                資料來源：${escapeHtml(meta.data_sources || 'TWSE/TPEx OpenAPI、MOPS、櫃買中心')} ｜ 最後更新：${escapeHtml(meta.generated_at || '尚未同步')}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] tabular-nums shrink-0">
+              <span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">初篩 ${meta.total_scanned_companies || 0} 家 · 精算 ${meta.deep_analyzed_companies || 0} 家</span>
+              ${meta.dual_hit_count ? `<span class="px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-semibold">⚡ 雙重命中 ${meta.dual_hit_count}</span>` : ''}
+              ${meta.conf_pdf_hit_count ? `<span class="px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-indigo-200">📊 法說CapEx ${meta.conf_pdf_hit_count}</span>` : ''}
+              ${meta.external_hit_count ? `<span class="px-2 py-1 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-300">🔥 外部訊號 ${meta.external_hit_count}</span>` : ''}
+              <span class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">🟢 ${lc.GREEN || 0}</span>
+              <span class="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300">🟡 ${lc.YELLOW || 0}</span>
+              <span class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300">🔴 ${lc.RED || 0}</span>
+            </div>
+          </div>
+        `;
+
+        if (list.length === 0) {
+          container.innerHTML = metaBanner + `
+            <div class="card-surface rounded-xl p-10 text-center space-y-2">
+              <div class="text-sm font-semibold text-slate-200">目前篩選條件下沒有符合的潛力籌資公司</div>
+              <p class="text-xs text-slate-400">
+                ${allItems.length === 0 ? '尚未從私人 Python 引擎同步籌資雷達名單，請執行 GitHub Actions 排程或本機 main.py 後再按「立即同步」。' : '可點選「全部（含紅燈）」或放寬籌資工具／缺口類型篩選。'}
+              </p>
+            </div>
+          `;
+          safeCreateIcons();
+          return;
+        }
+
+        const cardsHtml = list.map(item => {
+          const comp = item.compliance || {};
+          const m = item.metrics || {};
+          const ext = item.external_signals || {};
+          const mopsSigs = Array.isArray(ext.mops_signals) ? ext.mops_signals : [];
+          const newsSigs = Array.isArray(ext.news_signals) ? ext.news_signals : [];
+          const confSlide = ext.conf_slide || null;
+          const confExcerpts = (confSlide && Array.isArray(confSlide.excerpts)) ? confSlide.excerpts : [];
+          const extScore = Number(item.external_signal_score || 0);
+          const compScore = item.composite_score != null ? Number(item.composite_score) : Number(item.funding_gap_score || 0);
+          const light = comp.overall_light || 'YELLOW';
+          const accent = light === 'GREEN' ? 'border-l-[3px] border-l-emerald-500' : (light === 'YELLOW' ? 'border-l-[3px] border-l-amber-500' : 'border-l-[3px] border-l-rose-500');
+          const isExpanded = Boolean(state.fundingExpandedTickers[item.ticker]);
+          const isWatched = watchedSet.has(String(item.ticker));
+          const gapTypes = Array.isArray(item.gap_types) ? item.gap_types : [];
+          const specialTags = Array.isArray(item.special_tags) ? item.special_tags : [];
+          const checks = Array.isArray(comp.checks) ? comp.checks : [];
+
+          return `
+            <article class="card-surface ${accent} rounded-xl p-4 sm:p-5 space-y-3 transition">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[11px] font-bold tabular-nums">#${escapeHtml(item.rank || '')}</span>
+                    <span class="font-mono text-base font-bold text-white tabular-nums">${escapeHtml(item.ticker)}</span>
+                    <span class="text-sm sm:text-base font-bold text-slate-100">${escapeHtml(item.name)}</span>
+                    ${marketBadgeHtml(item.market)}
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">${escapeHtml(item.industry || '')}</span>
+                    ${item.is_dual_hit ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/50 text-rose-200 text-[10px] font-bold">⚡ 雙重命中</span>' : ''}
+                    ${specialTags.map(st => `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-semibold">⚠ ${escapeHtml(st)}</span>`).join('')}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${lightBadgeHtml(light, comp.has_only_improvable_red)}
+                    ${toolBadgeHtml(item.recommended_tool)}
+                    <span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-900 border border-slate-700 text-slate-200 tabular-nums">
+                      可發 CB 上限：<strong class="text-violet-300">${fmtNum(comp.remaining_cb_cap_yi, ' 億')}</strong>
+                    </span>
+                    ${extScore > 0 ? `<span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-500/35 text-orange-300 text-[10px] font-semibold">🔥 擴產意圖：${escapeHtml(ext.capex_intent_level || '有訊號')} (+${extScore})</span>` : ''}
+                    ${confExcerpts.length > 0 ? `<span class="px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-[10px] font-semibold">📊 法說簡報命中 CapEx</span>` : ''}
+                    ${gapTypes.map(gt => `<span class="px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[10px] font-medium">${escapeHtml(gt)}</span>`).join('')}
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <div class="text-[10px] text-slate-400">${extScore > 0 ? `綜合分 (財報 ${fmtNum(item.funding_gap_score, '')})` : '資金缺口評分'}</div>
+                    <div class="text-xl font-extrabold tabular-nums ${compScore >= 70 ? 'text-rose-400' : (compScore >= 50 ? 'text-amber-300' : 'text-sky-300')}">${fmtNum(compScore, '')}<span class="text-[11px] font-normal text-slate-500">/100</span></div>
+                  </div>
+                  ${isWatched
+                    ? '<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-emerald-300 border border-emerald-500/30"><i data-lucide="check" class="w-3.5 h-3.5"></i>已追蹤</span>'
+                    : `<button type="button" data-action="quickTrack" data-ticker="${escapeHtml(item.ticker)}" data-name="${escapeHtml(item.name)}" data-market="${escapeHtml(item.market)}" data-industry="${escapeHtml(item.industry || '')}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white transition"><i data-lucide="plus" class="w-3.5 h-3.5"></i>加入追蹤</button>`
+                  }
+                </div>
+              </div>
+
+              ${(ext.pitch_angle || ext.capex_summary) ? `
+                <div class="rounded-lg bg-gradient-to-r from-indigo-950/50 to-slate-900/90 border border-indigo-500/30 p-3 space-y-1 text-xs">
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-semibold text-indigo-300 inline-flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>${ext.ai_mode === 'gemini' ? 'Gemini AI 綜合研判與提案切入點' : '雙引擎綜合研判與提案切入點'}</span>
+                    ${(mopsSigs.length || newsSigs.length) ? `<span class="text-orange-300 text-[10px]">重訊 ${mopsSigs.length} 則 · 新聞 ${newsSigs.length} 則</span>` : ''}
+                  </div>
+                  ${ext.capex_summary ? `<div class="text-slate-300"><strong class="text-slate-200">外部動態：</strong>${escapeHtml(ext.capex_summary)}</div>` : ''}
+                  ${ext.pitch_angle ? `<div class="text-emerald-200"><strong class="text-emerald-300">提案切入：</strong>${escapeHtml(ext.pitch_angle)}</div>` : ''}
+                </div>
+              ` : ''}
+
+              <!-- Key Evidence Summary -->
+              <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+                  <span>現金：<strong class="text-slate-100">${fmtNum(m.cash_yi, '億')}</strong> (${fmtNum(m.cash_yoy_pct, '% YoY', true)})</span>
+                  <span>負債比：<strong class="text-slate-100">${fmtNum(m.debt_ratio_pct, '%')}</strong> (${fmtNum(m.debt_ratio_yoy_pp, 'pp YoY', true)})</span>
+                  <span>CapEx：<strong class="text-slate-100">${fmtNum(m.capex_yi, '億')}</strong> (${fmtNum(m.capex_yoy_pct, '% YoY', true)})</span>
+                  <span>自由現金流：<strong class="${Number(m.fcf_yi) < 0 ? 'text-rose-300' : 'text-emerald-300'}">${fmtNum(m.fcf_yi, '億')}</strong></span>
+                </div>
+                ${(item.evidence && item.evidence.length) ? `
+                  <ul class="list-disc list-inside text-slate-200 space-y-0.5 pt-1 border-t border-slate-800/80">
+                    ${item.evidence.map(ev => `<li>${escapeHtml(ev)}</li>`).join('')}
+                  </ul>
+                ` : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                <button type="button" data-action="expandFunding" data-ticker="${escapeHtml(item.ticker)}" class="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold">
+                  <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                  <span>${isExpanded ? '收合財報對比與適法性檢核明細' : '展開 QoQ／YoY 財報對比與 3 大適法性檢核表'}</span>
+                </button>
+                <span class="text-[11px] text-slate-400">
+                  §28-4 ${(checks.find(c => c.rule_id === 'RULE_28_4') || {}).light === 'GREEN' ? '🟢' : ((checks.find(c => c.rule_id === 'RULE_28_4') || {}).light === 'RED' ? '🔴' : '🟡')} ·
+                  §8-1-6 ${(checks.find(c => c.rule_id === 'RULE_8_1_6') || {}).light === 'GREEN' ? '🟢' : ((checks.find(c => c.rule_id === 'RULE_8_1_6') || {}).light === 'RED' ? '🔴' : '🟡')} ·
+                  §8-1-8 ${(checks.find(c => c.rule_id === 'RULE_8_1_8') || {}).light === 'GREEN' ? '🟢' : ((checks.find(c => c.rule_id === 'RULE_8_1_8') || {}).light === 'RED' ? '🔴' : '🟡')}
+                </span>
+              </div>
+
+              ${isExpanded ? `
+                <div class="space-y-3 pt-2 border-t border-slate-800/80">
+                  <!-- Detailed QoQ / YoY Metrics Grid -->
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+                    <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <div class="text-[10px] text-slate-400">現金 / AC流動(定存參考)</div>
+                      <div class="font-bold text-white mt-0.5">${fmtNum(m.cash_yi, '億')} / ${fmtNum(m.ac_current_yi, '億')}</div>
+                      <div class="text-[10px] text-slate-400">較上年底 ${fmtNum(m.cash_vs_prev_pct, '%', true)}</div>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <div class="text-[10px] text-slate-400">流動比 / 速動比</div>
+                      <div class="font-bold text-white mt-0.5">${fmtNum(m.current_ratio_pct, '%')} / ${fmtNum(m.quick_ratio_pct, '%')}</div>
+                      <div class="text-[10px] text-slate-400">負債比 QoQ ${fmtNum(m.debt_ratio_qoq_pp, 'pp', true)}</div>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <div class="text-[10px] text-slate-400">累計營收 / 應收+存貨</div>
+                      <div class="font-bold text-white mt-0.5">${fmtNum(m.revenue_yi, '億')}</div>
+                      <div class="text-[10px] text-slate-400">營收 ${fmtNum(m.revenue_yoy_pct, '%', true)} · 應收存貨 ${fmtNum(m.ar_inv_yoy_pct, '%', true)}</div>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <div class="text-[10px] text-slate-400">營業現金流 / 短期借貸</div>
+                      <div class="font-bold text-white mt-0.5">${fmtNum(m.ocf_yi, '億')} / ${fmtNum(m.short_debt_yi, '億')}</div>
+                      <div class="text-[10px] text-slate-400">短債 YoY ${fmtNum(m.short_debt_yoy_pct, '%', true)}</div>
+                    </div>
+                  </div>
+
+                  <!-- Recommendation Rationale -->
+                  ${(item.recommend_reasons && item.recommend_reasons.length) ? `
+                    <div class="rounded-lg bg-violet-950/30 border border-violet-500/30 p-3 text-xs space-y-1">
+                      <div class="font-semibold text-violet-300">籌資工具建議與提案切入點（${escapeHtml(item.recommended_tool)}）</div>
+                      <ul class="list-disc list-inside text-slate-200 space-y-0.5">
+                        ${item.recommend_reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                      </ul>
+                    </div>
+                  ` : ''}
+
+                  <!-- Conference Slide PDF CapEx Excerpts -->
+                  ${confSlide && confSlide.pdf_url ? `
+                    <div class="rounded-lg bg-indigo-950/30 border border-indigo-500/35 p-3 text-xs space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-indigo-300">📊 最新法說會簡報 PDF 解析（${escapeHtml(confSlide.conf_date || '近期')} · 共 ${escapeHtml(confSlide.total_pages || '?')} 頁）</span>
+                        <a href="${escapeHtml(confSlide.pdf_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/40">
+                          開啟法說簡報原檔 PDF <i data-lucide="external-link" class="w-3 h-3"></i>
+                        </a>
+                      </div>
+                      ${confExcerpts.length > 0 ? confExcerpts.map(ex => `
+                        <div class="p-2 rounded bg-slate-950/80 border border-slate-800 space-y-0.5">
+                          <div class="text-[11px] text-indigo-300 font-semibold">第 ${escapeHtml(ex.page)} 頁 · 命中 ${(ex.keywords || []).map(k => '#' + escapeHtml(k)).join(' ')}</div>
+                          <div class="text-slate-200 leading-relaxed">${escapeHtml(ex.snippet || '')}</div>
+                        </div>
+                      `).join('') : `
+                        <div class="text-[11px] text-slate-400">
+                          ${confSlide.is_scanned_image ? '此份法說簡報為純圖檔／掃描格式，無法自動抽字，請直接點擊右上角連結檢視原檔 PDF。' : (escapeHtml(confSlide.note || '已找到最新法說會簡報，惟內文未出現明確資本支出／籌資關鍵字。'))}
+                        </div>
+                      `}
+                    </div>
+                  ` : ''}
+
+                  <!-- External MOPS & News Signals -->
+                  ${(mopsSigs.length || newsSigs.length) ? `
+                    <div class="rounded-lg bg-orange-950/20 border border-orange-500/30 p-3 text-xs space-y-2">
+                      <div class="font-semibold text-orange-300">近期擴產重訊與財經新聞證據</div>
+                      ${mopsSigs.map(ms => `
+                        <div class="p-2 rounded bg-slate-950/80 border border-slate-800 space-y-0.5">
+                          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="text-amber-300 font-semibold">[重訊・${escapeHtml(ms.date || '')}] ${(ms.matched_keywords || []).map(k => '#' + escapeHtml(k)).join(' ')}</span>
+                            <a href="${escapeHtml(ms.source_url || 'https://mopsov.twse.com.tw/mops/web/t05st01')}" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-sky-200 inline-flex items-center gap-1">MOPS <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                          </div>
+                          <div class="text-slate-100 font-medium">${escapeHtml(ms.subject || '')}</div>
+                          ${ms.snippet ? `<div class="text-[11px] text-slate-400 line-clamp-2">${escapeHtml(ms.snippet)}</div>` : ''}
+                        </div>
+                      `).join('')}
+                      ${newsSigs.map(ns => `
+                        <div class="p-2 rounded bg-slate-950/80 border border-slate-800 flex flex-wrap items-start justify-between gap-2">
+                          <div class="space-y-0.5 min-w-0 flex-1">
+                            <div class="text-[11px] text-slate-400">[新聞・${escapeHtml(ns.date || '')}・${escapeHtml(ns.media || '財經媒體')}] ${(ns.matched_keywords || []).map(k => '#' + escapeHtml(k)).join(' ')}</div>
+                            <a href="${escapeHtml(ns.url || '#')}" target="_blank" rel="noopener noreferrer" class="text-slate-100 hover:text-sky-300 font-medium block">${escapeHtml(ns.title || '')}</a>
+                          </div>
+                          <a href="${escapeHtml(ns.url || '#')}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300 hover:text-sky-200 shrink-0 inline-flex items-center gap-1">閱讀 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+
+                  <!-- Compliance Checklist -->
+                  <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-200">籌資適法性逐條檢核表（含官方查證連結）</div>
+                    ${checks.map(ck => {
+                      const ckTone = ck.light === 'GREEN'
+                        ? 'bg-emerald-950/25 border-emerald-500/30'
+                        : (ck.light === 'YELLOW' ? 'bg-amber-950/25 border-amber-500/35' : 'bg-rose-950/30 border-rose-500/40');
+                      const ckIcon = ck.light === 'GREEN' ? '🟢' : (ck.light === 'YELLOW' ? '🟡' : '🔴');
+                      return `
+                        <div class="rounded-lg border p-2.5 text-xs space-y-1 ${ckTone}">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-white">${ckIcon} ${escapeHtml(ck.title)}</span>
+                            ${ck.source_url ? `<a href="${escapeHtml(ck.source_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-sky-300 hover:text-sky-200">MOPS／官方查證 <i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
+                          </div>
+                          <div class="text-slate-200">${escapeHtml(ck.summary)}</div>
+                          ${ck.details ? `<div class="text-[11px] text-slate-400">${escapeHtml(ck.details)}</div>` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('');
+
+        container.innerHTML = metaBanner + cardsHtml;
+        safeCreateIcons();
+      }
+
+      function exportFundingCsv() {
+        const list = getFilteredFundingItems();
+        if (list.length === 0) {
+          showToast('目前篩選條件下沒有可匯出的名單', 'error');
+          return;
+        }
+        const headers = [
+          '排名', '代號', '公司簡稱', '市場別', '產業別', '特殊標籤', '財報季別',
+          '綜合優先分', '財報缺口分', '外部訊號分', '雙重命中', '擴產意圖',
+          '缺口類型', '建議籌資工具', '適法性燈號', '預估可發CB上限(億)',
+          '現金(億)', '現金YoY(%)', '負債比(%)', '負債比年變動(pp)', '累計CapEx(億)',
+          '自由現金流(億)', '營收YoY(%)', '財報關鍵證據', '重訊／法說／新聞動態', '最新法說日期', '法說簡報PDF', 'AI／承銷提案切入點'
+        ];
+        const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const rows = [headers.map(csvEscape).join(',')];
+        list.forEach(item => {
+          const m = item.metrics || {};
+          const comp = item.compliance || {};
+          const ext = item.external_signals || {};
+          const cs = ext.conf_slide || {};
+          rows.push([
+            item.rank || '', item.ticker, item.name, item.market, item.industry || '',
+            (item.special_tags || []).join('、'), m.quarter || '',
+            item.composite_score != null ? item.composite_score : item.funding_gap_score,
+            item.funding_gap_score, item.external_signal_score || 0,
+            item.is_dual_hit ? '是' : '', ext.capex_intent_level || '',
+            (item.gap_types || []).join('、'),
+            item.recommended_tool || '', comp.overall_light || '', comp.remaining_cb_cap_yi,
+            m.cash_yi, m.cash_yoy_pct, m.debt_ratio_pct, m.debt_ratio_yoy_pp, m.capex_yi,
+            m.fcf_yi, m.revenue_yoy_pct, (item.evidence || []).join('；'),
+            ext.capex_summary || '', cs.conf_date || '', cs.pdf_url || '',
+            ext.pitch_angle || (item.recommend_reasons || []).join('；')
+          ].map(csvEscape).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `MOPS_籌資案源雷達_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`已匯出 ${list.length} 筆籌資雷達名單 CSV`, 'success');
       }
 
       function render() {
         updateHeaderAndKpis();
         updateFilterButtonStyles();
-        if (state.viewMode === 'companies' && !state.selectedCompany) {
+        if (state.viewMode === 'funding') {
+          renderFundingRadarView();
+        } else if (state.viewMode === 'companies' && !state.selectedCompany) {
           renderCompanyListView();
         } else {
           renderTimelineView();
@@ -1102,6 +1658,9 @@
 
           if (Array.isArray(data.watchlist)) state.watchlist = data.watchlist;
           if (Array.isArray(data.announcements)) state.announcements = data.announcements.map(normalizeAnnouncement);
+          if (data.fundingRadar && Array.isArray(data.fundingRadar.items) && data.fundingRadar.items.length > 0) {
+            state.fundingRadar = data.fundingRadar;
+          }
           state.config.lastSyncAt = new Date().toLocaleTimeString('zh-TW', { hour12: false });
           saveState();
           try {
@@ -1164,6 +1723,35 @@
         document.getElementById('tabCompanies').addEventListener('click', () => {
           state.viewMode = 'companies';
           state.selectedCompany = null;
+          render();
+        });
+
+        document.getElementById('tabFundingRadar').addEventListener('click', () => {
+          state.viewMode = 'funding';
+          state.selectedCompany = null;
+          render();
+        });
+
+        document.getElementById('btnExportFundingCsv').addEventListener('click', exportFundingCsv);
+
+        document.getElementById('fundingLightFilters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.funding-light-btn');
+          if (!btn) return;
+          state.fundingFilterLight = btn.dataset.light;
+          render();
+        });
+
+        document.getElementById('fundingToolFilters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.funding-tool-btn');
+          if (!btn) return;
+          state.fundingFilterTool = btn.dataset.tool;
+          render();
+        });
+
+        document.getElementById('fundingGapFilters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.funding-gap-btn');
+          if (!btn) return;
+          state.fundingFilterGap = btn.dataset.gap;
           render();
         });
 
@@ -1260,6 +1848,28 @@
           } else if (action === 'drillCompany') {
             state.selectedCompany = actionEl.dataset.ticker;
             render();
+          } else if (action === 'expandFunding') {
+            const t = actionEl.dataset.ticker;
+            state.fundingExpandedTickers[t] = !state.fundingExpandedTickers[t];
+            render();
+          } else if (action === 'quickTrack') {
+            const ticker = String(actionEl.dataset.ticker || '').trim().toUpperCase();
+            if (!ticker || ticker === '0000' || ticker === '0001') {
+              showToast('此為範例展示代號；連線後端載入真實名單後即可一鍵加入追蹤！', 'info');
+              return;
+            }
+            if (state.watchlist.some(w => String(w.ticker) === ticker)) {
+              showToast(`${ticker} 已在追蹤名單中`, 'info');
+              return;
+            }
+            const name = actionEl.dataset.name || ticker;
+            const market = actionEl.dataset.market || '上市';
+            const tags = ['籌資雷達', actionEl.dataset.industry || ''].filter(Boolean).join(',');
+            state.watchlist.unshift({ ticker, name, market, tags });
+            saveState();
+            render();
+            postBackendAction({ action: 'addTicker', ticker, name, market, tags });
+            showToast(`已一鍵加入追蹤名單：${ticker} ${name}（將自動回補當月重訊）`, 'success');
           }
         });
 
@@ -1412,6 +2022,7 @@
         document.getElementById('btnResetDemo').addEventListener('click', () => {
           state.watchlist = [...DEMO_WATCHLIST];
           state.announcements = [...DEMO_ANNOUNCEMENTS];
+          state.fundingRadar = DEMO_FUNDING_RADAR;
           state.config.gasUrl = '';
           state.config.lastSyncAt = '';
           state.selectedCompany = null;
