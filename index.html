@@ -881,11 +881,27 @@
         return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">P3 例行公告</span>';
       }
 
+      function announcementSortKey(a) {
+        const d = String((a && a.publishDate) || '').replace(/\D/g, '').padEnd(8, '0').slice(0, 8);
+        const tRaw = String((a && a.publishTime) || '').replace(/\D/g, '');
+        const t = (tRaw.length === 5 || tRaw.length === 6) ? tRaw.padStart(6, '0') : tRaw.padEnd(6, '0').slice(0, 6);
+        return d + t;
+      }
+
+      function sortAnnouncementsNewestFirst(list) {
+        return [...list].sort((a, b) => {
+          const ka = announcementSortKey(a);
+          const kb = announcementSortKey(b);
+          if (kb !== ka) return kb.localeCompare(ka);
+          return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        });
+      }
+
       function getFilteredAnnouncements() {
         const watchedSet = new Set(state.watchlist.map(w => String(w.ticker)));
         const q = state.searchQuery.trim().toLowerCase();
 
-        return state.announcements.filter(a => {
+        const filtered = state.announcements.filter(a => {
           if (!watchedSet.has(String(a.ticker))) return false;
           if (state.selectedCompany && String(a.ticker) !== String(state.selectedCompany)) return false;
           if (state.hideRoutine && a.importance === 'P3') return false;
@@ -905,6 +921,7 @@
           }
           return true;
         });
+        return sortAnnouncementsNewestFirst(filtered);
       }
 
       function updateHeaderAndKpis() {
@@ -1130,7 +1147,9 @@
         container.innerHTML = `
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             ${filteredCompanies.map(w => {
-              const items = state.announcements.filter(a => String(a.ticker) === String(w.ticker));
+              const items = sortAnnouncementsNewestFirst(
+                state.announcements.filter(a => String(a.ticker) === String(w.ticker))
+              );
               const unreadCount = items.filter(a => !a.isRead).length;
               const p1Count = items.filter(a => a.importance === 'P1').length;
               const latest = items[0];

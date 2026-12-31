@@ -1153,11 +1153,19 @@ function doGet(e) {
   }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const allAnnouncements = sheetToObjects_(ss.getSheetByName(CONFIG.SHEETS.ANNOUNCEMENTS));
+  allAnnouncements.sort((a, b) => {
+    const ka = announcementSortKey_(a);
+    const kb = announcementSortKey_(b);
+    if (kb !== ka) return kb > ka ? 1 : -1;
+    return String(b.createdAt || '') > String(a.createdAt || '') ? 1 : -1;
+  });
+
   return jsonResponse_({
     ok: true,
     syncedAt: new Date().toISOString(),
     watchlist: sheetToObjects_(ss.getSheetByName(CONFIG.SHEETS.WATCHLIST)),
-    announcements: sheetToObjects_(ss.getSheetByName(CONFIG.SHEETS.ANNOUNCEMENTS)).reverse().slice(0, 250),
+    announcements: allAnnouncements.slice(0, 250),
     conferences: sheetToObjects_(ss.getSheetByName(CONFIG.SHEETS.CONFERENCES)).reverse().slice(0, 50),
     fundingRadar: readFundingRadarData_(ss)
   });
@@ -1437,6 +1445,20 @@ function formatRocDate_(rocStr) {
     return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
   }
   return String(rocStr || '');
+}
+
+function announcementSortKey_(a) {
+  const rawDate = a && a.publishDate;
+  const dStr = rawDate instanceof Date
+    ? Utilities.formatDate(rawDate, 'Asia/Taipei', 'yyyyMMdd')
+    : String(rawDate || '').replace(/\D/g, '').slice(0, 8).padEnd(8, '0');
+  const rawTime = a && a.publishTime;
+  let tStr = rawTime instanceof Date
+    ? Utilities.formatDate(rawTime, 'Asia/Taipei', 'HHmmss')
+    : String(rawTime || '').replace(/\D/g, '');
+  if (tStr.length === 5 || tStr.length === 6) tStr = tStr.padStart(6, '0');
+  else tStr = tStr.padEnd(6, '0').slice(0, 6);
+  return dStr + tStr;
 }
 
 function formatTimeStr_(t) {

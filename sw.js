@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mops-radar-v9';
+const CACHE_NAME = 'mops-radar-v10';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
