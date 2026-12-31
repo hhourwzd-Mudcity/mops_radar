@@ -567,10 +567,23 @@ function fetchMopsMonthlyHistory_(ticker, market, companyName) {
       const tds = (tr.match(/<td[^>]*>[\s\S]*?<\/td>/gi) || []).map(stripHtml_);
       if (tds.length >= 5) {
         const pubDate = formatRocDate_(tds[2].replace(/\//g, ''));
-        const pubTime = tds[3];
+        const pubTime = formatTimeStr_(tds[3]);
         const subject = tds[4];
+        const seqMatch = tr.match(/seq_no\.value\s*=\s*['"]?(\d+)['"]?/i);
+        const spokeDateMatch = tr.match(/spoke_date\.value\s*=\s*['"]?(\d{8})['"]?/i);
+        const spokeTimeMatch = tr.match(/spoke_time\.value\s*=\s*['"]?(\d{5,6})['"]?/i);
+        const seqNo = seqMatch ? seqMatch[1] : '';
+        const directUrl = seqNo
+          ? buildMopsDirectUrl_(
+              market,
+              ticker,
+              spokeDateMatch ? `${spokeDateMatch[1].slice(0, 4)}-${spokeDateMatch[1].slice(4, 6)}-${spokeDateMatch[1].slice(6, 8)}` : pubDate,
+              spokeTimeMatch ? spokeTimeMatch[1] : pubTime,
+              seqNo
+            )
+          : buildMopsMonthlyListUrl_(market, ticker, pubDate);
         const stableKey = subject.replace(/\s+/g, '').slice(0, 14);
-        const id = `MOPS_${typek}_${ticker}_${pubDate.replace(/-/g, '')}_${pubTime.replace(/:/g, '')}_${stableKey}`;
+        const id = `MOPS_${typek}_${ticker}_${pubDate.replace(/-/g, '')}_${pubTime.replace(/:/g, '')}_${seqNo || stableKey}`;
         results.push({
           id,
           ticker,
@@ -580,7 +593,7 @@ function fetchMopsMonthlyHistory_(ticker, market, companyName) {
           publishTime: pubTime,
           subject,
           content: subject + '（歷史回補／MOPS 查詢資料，詳細條文請點選公開資訊觀測站原始連結查閱）',
-          sourceUrl: CONFIG.MOPS_PORTAL_URL
+          sourceUrl: directUrl
         });
       }
     });
@@ -824,20 +837,24 @@ function fetchMopsBondMarketAnnouncements_(watchlist) {
 function fetchTwseMaterialInfo_(watchlist) {
   const data = fetchJsonSafe_(CONFIG.TWSE_MOPS_API);
   const results = [];
+  const seqCounter = {};
 
   data.forEach(row => {
     const ticker = String(row['公司代號'] || '').trim();
+    const rocDate = String(row['發言日期'] || '').trim();
+    const dayKey = `${ticker}_${rocDate}`;
+    seqCounter[dayKey] = (seqCounter[dayKey] || 0) + 1;
+    const inferredSeq = String(row['序號'] || seqCounter[dayKey]).trim();
+
     if (!watchlist[ticker] || watchlist[ticker].market !== '上市') return;
 
-    const rocDate = String(row['發言日期'] || '').trim();
     const pubDate = formatRocDate_(rocDate);
     const pubTime = formatTimeStr_(String(row['發言時間'] || '').trim());
-    const seq = String(row['序號'] || '1').trim();
-    const subject = String(row['主旨'] || '').trim();
+    const subject = String(row['主旨'] || row['主旨 '] || '').trim();
     const content = String(row['說明'] || '').trim();
 
     results.push({
-      id: `L_${ticker}_${rocDate}_${seq}`,
+      id: `L_${ticker}_${rocDate}_${inferredSeq}`,
       ticker,
       companyName: String(row['公司名稱'] || watchlist[ticker].name).trim(),
       market: '上市',
@@ -845,7 +862,7 @@ function fetchTwseMaterialInfo_(watchlist) {
       publishTime: pubTime,
       subject,
       content,
-      sourceUrl: CONFIG.MOPS_PORTAL_URL
+      sourceUrl: buildMopsDirectUrl_('上市', ticker, pubDate, pubTime, inferredSeq)
     });
   });
 
@@ -855,28 +872,32 @@ function fetchTwseMaterialInfo_(watchlist) {
 function fetchTpexMaterialInfo_(watchlist) {
   const data = fetchJsonSafe_(CONFIG.TPEX_MOPS_API);
   const results = [];
+  const seqCounter = {};
 
   data.forEach(row => {
     const ticker = String(row['公司代號'] || row['SecuritiesCompanyCode'] || '').trim();
+    const rocDate = String(row['發言日期'] || '').trim();
+    const dayKey = `${ticker}_${rocDate}`;
+    seqCounter[dayKey] = (seqCounter[dayKey] || 0) + 1;
+    const inferredSeq = String(row['序號'] || seqCounter[dayKey]).trim();
+
     if (!watchlist[ticker] || watchlist[ticker].market !== '上櫃') return;
 
-    const rocDate = String(row['發言日期'] || '').trim();
     const pubDate = formatRocDate_(rocDate);
     const pubTime = formatTimeStr_(String(row['發言時間'] || '').trim());
-    const seq = String(row['序號'] || '1').trim();
-    const subject = String(row['主旨'] || '').trim();
+    const subject = String(row['主旨'] || row['主旨 '] || '').trim();
     const content = String(row['說明'] || '').trim();
 
     results.push({
-      id: `O_${ticker}_${rocDate}_${seq}`,
+      id: `O_${ticker}_${rocDate}_${inferredSeq}`,
       ticker,
-      companyName: String(row['公司名稱'] || watchlist[ticker].name).trim(),
+      companyName: String(row['公司名稱'] || row['CompanyName'] || watchlist[ticker].name).trim(),
       market: '上櫃',
       publishDate: pubDate,
       publishTime: pubTime,
       subject,
       content,
-      sourceUrl: CONFIG.MOPS_PORTAL_URL
+      sourceUrl: buildMopsDirectUrl_('上櫃', ticker, pubDate, pubTime, inferredSeq)
     });
   });
 
@@ -1420,8 +1441,34 @@ function formatRocDate_(rocStr) {
 
 function formatTimeStr_(t) {
   const clean = String(t || '').replace(/\D/g, '');
-  if (clean.length === 6) return `${clean.slice(0, 2)}:${clean.slice(2, 4)}:${clean.slice(4, 6)}`;
+  if (clean.length === 5 || clean.length === 6) {
+    const padded = clean.padStart(6, '0');
+    return `${padded.slice(0, 2)}:${padded.slice(2, 4)}:${padded.slice(4, 6)}`;
+  }
   return String(t || '');
+}
+
+function buildMopsDirectUrl_(market, ticker, isoDate, timeStr, seqNo) {
+  const typek = market === '上櫃' ? 'otc' : (market === '興櫃' ? 'rotc' : 'sii');
+  const ymd = String(isoDate || '').replace(/\D/g, '');
+  const hms = String(timeStr || '').replace(/\D/g, '').padStart(6, '0');
+  const seq = String(seqNo || '').replace(/\D/g, '');
+  if (ymd.length === 8 && hms.length === 6 && seq) {
+    const rocYear = parseInt(ymd.slice(0, 4), 10) - 1911;
+    return `https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=2&firstin=1&off=1&TYPEK=${typek}&co_id=${encodeURIComponent(ticker)}&spoke_date=${ymd}&spoke_time=${hms}&seq_no=${seq}&year=${rocYear}`;
+  }
+  return buildMopsMonthlyListUrl_(market, ticker, isoDate);
+}
+
+function buildMopsMonthlyListUrl_(market, ticker, isoDate) {
+  const typek = market === '上櫃' ? 'otc' : (market === '興櫃' ? 'rotc' : 'sii');
+  const ymd = String(isoDate || '').replace(/\D/g, '');
+  if (ymd.length >= 6 && ticker) {
+    const rocYear = parseInt(ymd.slice(0, 4), 10) - 1911;
+    const month = ymd.slice(4, 6);
+    return `https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=${typek}&co_id=${encodeURIComponent(ticker)}&year=${rocYear}&month=${month}`;
+  }
+  return CONFIG.MOPS_PORTAL_URL;
 }
 
 function stripHtml_(s) {

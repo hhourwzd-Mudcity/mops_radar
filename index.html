@@ -797,14 +797,37 @@
         return val === true || String(val).toUpperCase() === 'TRUE';
       }
 
-      function fixMopsUrl(url, isConf) {
-        const raw = String(url || '').trim();
+      function fixMopsUrl(url, isConf, ann) {
+        const raw = String(url || '').trim().replace('://mops.twse.com.tw/mops/web/', '://mopsov.twse.com.tw/mops/web/');
+        if (raw && raw.includes('ajax_t05st01') && raw.includes('step=2')) {
+          return raw;
+        }
+        // 若是泛用重訊搜尋首頁 (t05st01)，盡可能直接升級為單則重訊直連 (step=2) 或該公司當月清單 (step=1)
+        const isGenericPortal = !raw || /\/t05st01\/?$/.test(raw);
+        if (isGenericPortal && ann && ann.ticker && !String(ann.id || '').startsWith('demo_')) {
+          const typek = ann.market === '上櫃' ? 'otc' : (ann.market === '興櫃' ? 'rotc' : 'sii');
+          const ymd = String(ann.publishDate || '').replace(/\D/g, '');
+          const hmsRaw = String(ann.publishTime || '').replace(/\D/g, '');
+          const hms = (hmsRaw.length === 5 || hmsRaw.length === 6) ? hmsRaw.padStart(6, '0') : '';
+          // 從 id (例如 L_2330_1151230_2 或 MOPS_sii_2330_20261230_181137_2) 嘗試擷取序號
+          const idParts = String(ann.id || '').split('_');
+          const tail = idParts[idParts.length - 1] || '';
+          const seqNo = /^\d{1,3}$/.test(tail) ? tail : '';
+          if (ymd.length === 8) {
+            const rocYear = parseInt(ymd.slice(0, 4), 10) - 1911;
+            const month = ymd.slice(4, 6);
+            if (hms && seqNo) {
+              return `https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=2&firstin=1&off=1&TYPEK=${typek}&co_id=${encodeURIComponent(ann.ticker)}&spoke_date=${ymd}&spoke_time=${hms}&seq_no=${seqNo}&year=${rocYear}`;
+            }
+            return `https://mopsov.twse.com.tw/mops/web/ajax_t05st01?encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=${typek}&co_id=${encodeURIComponent(ann.ticker)}&year=${rocYear}&month=${month}`;
+          }
+        }
         if (!raw) {
           return isConf
             ? 'https://mopsov.twse.com.tw/mops/web/t100sb07_1'
             : 'https://mopsov.twse.com.tw/mops/web/t05st01';
         }
-        return raw.replace('://mops.twse.com.tw/mops/web/', '://mopsov.twse.com.tw/mops/web/');
+        return raw;
       }
 
       function normalizeAnnouncement(a) {
@@ -814,7 +837,7 @@
         const pubTime = pubTimeRaw.includes('T') ? pubTimeRaw.slice(11, 19) : pubTimeRaw;
         const confDateRaw = String(a.confDate || '');
         const confDate = confDateRaw.includes('T') ? confDateRaw.slice(0, 10) : confDateRaw;
-        return {
+        const normalized = {
           ...a,
           ticker: String(a.ticker || '').trim(),
           companyName: String(a.companyName || '').trim(),
@@ -824,11 +847,12 @@
           confDate: confDate,
           impactTags: toTagArray(a.impactTags),
           isConf: toBool(a.isConf),
-          sourceUrl: fixMopsUrl(a.sourceUrl, toBool(a.isConf)),
           confSlideUrl: a.confSlideUrl ? fixMopsUrl(a.confSlideUrl, true) : '',
           isRead: toBool(a.isRead),
           isStarred: toBool(a.isStarred)
         };
+        normalized.sourceUrl = fixMopsUrl(a.sourceUrl, normalized.isConf, normalized);
+        return normalized;
       }
 
       function safeCreateIcons() {
@@ -1063,7 +1087,7 @@
                   <span>${isExpanded ? '收合原始重訊全文' : '展開公開資訊觀測站原始全文'}</span>
                 </button>
                 <a href="${escapeHtml(a.sourceUrl || 'https://mopsov.twse.com.tw/mops/web/t05st01')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-300">
-                  <span>前往 MOPS 原文</span>
+                  <span>${String(a.sourceUrl || '').includes('step=2') ? '直開 MOPS 該則原文' : (String(a.sourceUrl || '').includes('step=1') ? '前往該公司當月重訊' : '前往 MOPS 原文')}</span>
                   <i data-lucide="external-link" class="w-3 h-3"></i>
                 </a>
               </div>
